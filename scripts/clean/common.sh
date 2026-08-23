@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+require_root(){ [[ ${EUID:-$(id -u)} -eq 0 ]] || { echo "请使用 root 运行。"; exit 1; }; }
+have(){ command -v "$1" >/dev/null 2>&1; }
+die(){ echo "错误: $*" >&2; exit 1; }
+detect_os(){
+  [[ -r /etc/os-release ]] || die "无法识别操作系统"; . /etc/os-release
+  case "${ID:-} ${ID_LIKE:-}" in *debian*|*ubuntu*) PKG_FAMILY=deb;; *rhel*|*fedora*|*centos*|*rocky*|*almalinux*) PKG_FAMILY=rpm;; *) die "暂不支持: ${ID:-unknown}";; esac
+}
+install_packages(){ if [[ $PKG_FAMILY == deb ]]; then export DEBIAN_FRONTEND=noninteractive; apt-get update; apt-get install -y "$@"; elif have dnf; then dnf install -y "$@"; else yum install -y "$@"; fi; }
+prompt_value(){ local var=$1 label=$2 default=${3:-} secret=${4:-false} value; if [[ $secret == true ]]; then read -r -s -p "$label${default:+ [$default]}: " value; echo; else read -r -p "$label${default:+ [$default]}: " value; fi; printf -v "$var" '%s' "${value:-$default}"; }
+valid_port(){ [[ $1 =~ ^[0-9]+$ ]] && ((1 <= $1 && $1 <= 65535)); }
+valid_name(){ [[ $1 =~ ^[A-Za-z0-9_.-]{1,64}$ ]]; }
+random_password(){ local p; set +o pipefail; p=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 20); set -o pipefail; printf '%s' "$p"; }
+open_tcp_port(){ local p=$1; if have ufw && ufw status | grep -q '^Status: active'; then ufw allow "$p/tcp"; fi; if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --permanent --add-port="$p/tcp"; firewall-cmd --reload; fi; }
+public_ip(){ curl -4fsS --connect-timeout 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}'; }

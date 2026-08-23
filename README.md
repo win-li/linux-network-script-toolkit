@@ -1,26 +1,29 @@
-# Linux Network Script Toolkit
+# Linux Network Service Toolkit
 
-从原始 SHC 封装恢复并整理的 Linux 网络配置脚本。仓库根目录的
-`install.sh` 保留原始 1–9、`t`、`s`、`0` 菜单链路，内部脚本下载地址已
-切换到本仓库的 GitHub Raw 地址。
+一套独立实现的 Linux 网络服务部署工具。当前入口不依赖原站序列号、广告接口、远程开关或来源不明的二进制文件。
 
-## 当前脚本
+## 服务与开源组件
 
-- `install.sh`：完整根入口菜单
-- `scripts/auto/`：Socks5、L2TP、PPTP、HTTP、Vmess、Shadowsocks 脚本
-- `scripts/autoqzd/`：自动适配虚拟子网的入口及服务脚本
-- `scripts/f1/`：虚拟子网、VLAN 和辅助配置脚本
+- Socks5：Dante
+- HTTP 代理：Squid
+- L2TP/IPsec：strongSwan + xl2tpd
+- PPTP：pptpd（只用于旧设备兼容，不建议用于敏感通信）
+- VMess：Xray-core 官方安装源
 
 ## 使用
 
 ```bash
-curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/install.sh
+curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/install.sh
 chmod +x install.sh
 ./install.sh
 ```
 
-## 安全说明
+安装程序要求 root 权限，会安装系统软件包、写入服务配置、启动 systemd 服务，并可能调整防火墙、IP 转发和 NAT。建议先在测试服务器验证。
 
-这些文件是从已有二进制封装中恢复的明文版本，仅供审查、重构和授权环境使用。脚本可能修改 DNS、软件源、路由、VLAN、systemd 服务及其他系统配置，也可能下载并执行更多远程文件。
+## 支持范围
 
-在完成代码审查、替换第三方下载地址、加入备份与回滚机制前，请勿直接在生产服务器运行。
+- Socks5、HTTP：Ubuntu/Debian；RHEL 系在发行版提供相应软件包时可用。
+- L2TP/IPsec、PPTP：当前独立实现支持 Ubuntu/Debian。
+- VMess：使用 XTLS/Xray-install 官方脚本。
+
+历史恢复脚本仍保存在 `scripts/auto`、`scripts/autoqzd` 和 `scripts/f1` 中，仅供审计，不再由根入口调用。新的运行链路位于 `scripts/clean`。
