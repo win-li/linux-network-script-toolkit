@@ -9,6 +9,9 @@
 - L2TP/IPsec：strongSwan + xl2tpd
 - PPTP：pptpd（只用于旧设备兼容，不建议用于敏感通信）
 - VMess：Xray-core 官方安装源
+- Shadowsocks：Xray-core
+- 虚拟子网：自定义地址、同网段候选地址自动配置、保存后重新应用
+- VLAN：Linux 802.1Q 运行时配置
 
 ## 使用
 
