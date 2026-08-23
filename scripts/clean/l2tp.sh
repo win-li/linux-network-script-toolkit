@@ -7,6 +7,10 @@ require_root; detect_os
 PSK=$(random_password)
 install_packages strongswan xl2tpd ppp curl
 load_bindings
+echo "安装完成"
+read -r -p "请输入您需要自定义设置的l2tp密码(默认:12139):" L2TP_PASSWORD
+L2TP_PASSWORD=${L2TP_PASSWORD:-12139}
+valid_name "$L2TP_PASSWORD" || die "L2TP密码只能包含字母、数字、点、下划线或短横线，长度1-64位"
 cat >/etc/ipsec.conf <<'EOF'
 config setup
   uniqueids=no
@@ -49,7 +53,7 @@ connect-delay 5000
 EOF
 touch /etc/ppp/chap-secrets; sed -i '/ l2tpd /d' /etc/ppp/chap-secrets
 PASSWORDS=()
-for ((i=1; i<=BINDING_COUNT; i++)); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
+for ((i=1; i<=BINDING_COUNT; i++)); do PASSWORDS[$((i-1))]=$L2TP_PASSWORD; printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "$L2TP_PASSWORD" "$((i+9))" >>/etc/ppp/chap-secrets; done
 cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF'
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.accept_redirects=0
