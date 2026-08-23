@@ -4,7 +4,7 @@ BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyu
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "L2TP 当前仅支持 Debian/Ubuntu"
-PSK=$(random_password)
+PSK='win_vip_net'
 install_packages strongswan xl2tpd ppp curl
 load_bindings
 echo "安装完成"
