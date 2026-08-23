@@ -27,12 +27,12 @@ echo "$line"
 read -r -p "选择你需要搭建的服务(请选择序号，默认:1):" choice
 choice=${choice:-1}
 case "$choice" in
-  1) target=socks5.sh;; 2) target=usocks5.sh;; 3) target=l2tp.sh;;
-  4) target=pptp.sh;; 5) target=http.sh;; 6) target=vmess.sh;;
+  1) target=socks5.sh; mode=1;; 2) target=usocks5.sh; mode=0;; 3) target=l2tp.sh; mode=1;;
+  4) target=pptp.sh; mode=1;; 5) target=http.sh; mode=1;; 6) target=vmess.sh; mode=1;;
   7) target=uninstall.sh;; 8) target=network-custom.sh;; 9) target=network-auto.sh;;
-  t|T) target=vlan.sh;; s|S) target=shadowsocks.sh;; 0) target=network-apply.sh;;
+  t|T) target=vlan.sh;; s|S) target=shadowsocks.sh; mode=1;; 0) target=network-apply.sh;;
   99) exit 0;; *) echo "无效选择"; exit 2;;
 esac
 tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
 curl -fL --retry 3 --connect-timeout 10 "$BASE_URL/scripts/clean/$target" -o "$tmp"
-chmod 700 "$tmp"; exec "$tmp"
+chmod 700 "$tmp"; exec env AUTO_MODE="${mode:-0}" "$tmp"

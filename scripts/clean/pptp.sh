@@ -4,7 +4,7 @@ BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyu
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "PPTP 当前仅支持提供 pptpd 包的 Debian/Ubuntu；建议使用 L2TP/IPsec"
-prompt_value USERNAME "用户名" vpnuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}
+if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=vpnuser; PASSWORD=$(random_password); else prompt_value USERNAME "用户名" vpnuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; fi
 valid_name "$USERNAME" || die "用户名格式无效"
 install_packages pptpd ppp curl iptables
 cat >/etc/pptpd.conf <<'EOF'

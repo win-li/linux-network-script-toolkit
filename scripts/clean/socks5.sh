@@ -3,7 +3,7 @@ set -Eeuo pipefail
 BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com"
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
-prompt_value USERNAME "用户名" proxyuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PORT "端口" 1080
+if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=proxyuser; PASSWORD=$(random_password); PORT=1080; else prompt_value USERNAME "用户名" proxyuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PORT "端口" 1080; fi
 valid_name "$USERNAME" || die "用户名格式无效"; valid_port "$PORT" || die "端口无效"
 install_packages dante-server curl
 id "$USERNAME" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$USERNAME"

@@ -3,7 +3,7 @@ set -Eeuo pipefail
 BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com"
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
-prompt_value USERNAME "用户名" proxyuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PORT "端口" 3128
+if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=proxyuser; PASSWORD=$(random_password); PORT=3128; else prompt_value USERNAME "用户名" proxyuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PORT "端口" 3128; fi
 valid_name "$USERNAME" || die "用户名格式无效"; valid_port "$PORT" || die "端口无效"
 if [[ $PKG_FAMILY == deb ]]; then install_packages squid apache2-utils curl; else install_packages squid httpd-tools curl; fi
 htpasswd -bc /etc/squid/passwd "$USERNAME" "$PASSWORD"

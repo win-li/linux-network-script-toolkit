@@ -4,7 +4,7 @@ BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyu
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "L2TP 当前仅支持 Debian/Ubuntu"
-prompt_value USERNAME "用户名" vpnuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PSK "IPsec 预共享密钥（留空自动生成）" "" true; PSK=${PSK:-$(random_password)}
+if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=vpnuser; PASSWORD=$(random_password); PSK=$(random_password); else prompt_value USERNAME "用户名" vpnuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PSK "IPsec 预共享密钥（留空自动生成）" "" true; PSK=${PSK:-$(random_password)}; fi
 valid_name "$USERNAME" || die "用户名格式无效"
 install_packages strongswan xl2tpd ppp curl
 cat >/etc/ipsec.conf <<'EOF'
