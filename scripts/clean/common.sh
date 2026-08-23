@@ -11,6 +11,6 @@ install_packages(){ if [[ $PKG_FAMILY == deb ]]; then export DEBIAN_FRONTEND=non
 prompt_value(){ local var=$1 label=$2 default=${3:-} secret=${4:-false} value; if [[ $secret == true ]]; then read -r -s -p "$label${default:+ [$default]}: " value; echo; else read -r -p "$label${default:+ [$default]}: " value; fi; printf -v "$var" '%s' "${value:-$default}"; }
 valid_port(){ [[ $1 =~ ^[0-9]+$ ]] && ((1 <= $1 && $1 <= 65535)); }
 valid_name(){ [[ $1 =~ ^[A-Za-z0-9_.-]{1,64}$ ]]; }
-random_password(){ local p; set +o pipefail; p=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 20); set -o pipefail; printf '%s' "$p"; }
+random_password(){ local p; set +o pipefail; p=$(LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 20); set -o pipefail; printf '%s' "$p"; }
 open_tcp_port(){ local p=$1; if have ufw && ufw status | grep -q '^Status: active'; then ufw allow "$p/tcp"; fi; if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then firewall-cmd --permanent --add-port="$p/tcp"; firewall-cmd --reload; fi; }
 public_ip(){ curl -4fsS --connect-timeout 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}'; }
