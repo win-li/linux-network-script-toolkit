@@ -3,22 +3,41 @@ set -Eeuo pipefail
 BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com"
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
-if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=proxyuser; PASSWORD=$(random_password); PORT=1080; else prompt_value USERNAME "用户名" proxyuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PORT "端口" 1080; fi
-valid_name "$USERNAME" || die "用户名格式无效"; valid_port "$PORT" || die "端口无效"
-install_packages dante-server curl
-id "$USERNAME" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$USERNAME"
-echo "$USERNAME:$PASSWORD" | chpasswd
-iface=$(ip -4 route show default | awk 'NR==1{print $5}'); [[ -n $iface ]] || die "找不到默认网卡"
-cat >/etc/danted.conf <<EOF
+if [[ ${AUTO_MODE:-0} == 1 ]]; then PORT=1080; else prompt_value PORT "统一端口" 1080; fi
+valid_port "$PORT" || die "端口无效"
+install_packages dante-server curl; load_bindings
+install -d -m 700 /etc/linux-network-toolkit/danted
+PASSWORDS=()
+for i in $(seq 1 10); do
+  user="proxy$i"; pass=$(random_password); PASSWORDS[$((i-1))]=$pass
+  id "$user" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$user"
+  echo "$user:$pass" | chpasswd
+  cat >"/etc/linux-network-toolkit/danted/$i.conf" <<EOF
 logoutput: syslog
-internal: 0.0.0.0 port = $PORT
-external: $iface
+internal: ${LOCAL_IPS[$((i-1))]} port = $PORT
+external: ${LOCAL_IPS[$((i-1))]}
 socksmethod: username
 clientmethod: none
 user.privileged: root
 user.notprivileged: nobody
-client pass { from: 0.0.0.0/0 to: 0.0.0.0/0 log: connect disconnect error }
-socks pass { from: 0.0.0.0/0 to: 0.0.0.0/0 command: connect bind udpassociate log: connect disconnect error }
+client pass { from: 0.0.0.0/0 to: 0.0.0.0/0 }
+socks pass { from: 0.0.0.0/0 to: 0.0.0.0/0 command: connect bind udpassociate }
 EOF
-systemctl enable --now danted; open_tcp_port "$PORT"
-echo "Socks5: $(public_ip):$PORT  用户: $USERNAME  密码: $PASSWORD"
+done
+binary=$(command -v danted || command -v sockd); [[ -n $binary ]] || die "找不到 Dante 程序"
+cat >/etc/systemd/system/danted-multi@.service <<EOF
+[Unit]
+Description=Dante SOCKS instance %i
+After=network-online.target
+[Service]
+ExecStart=$binary -f /etc/linux-network-toolkit/danted/%i.conf
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl disable --now danted 2>/dev/null || true; systemctl daemon-reload
+for i in $(seq 1 10); do systemctl enable --now "danted-multi@$i"; done
+open_tcp_port "$PORT"
+accounts=/root/linux-network-toolkit/socks5.txt; write_accounts_header "$accounts" SOCKS5
+for i in $(seq 0 9); do printf '%s/%s/proxy%s/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "$((i+1))" "${PASSWORDS[$i]}" | tee -a "$accounts"; done
+echo "10组 Socks5 账号已保存到 $accounts"

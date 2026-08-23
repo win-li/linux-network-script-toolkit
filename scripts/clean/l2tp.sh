@@ -4,9 +4,9 @@ BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyu
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "L2TP 当前仅支持 Debian/Ubuntu"
-if [[ ${AUTO_MODE:-0} == 1 ]]; then USERNAME=vpnuser; PASSWORD=$(random_password); PSK=$(random_password); else prompt_value USERNAME "用户名" vpnuser; prompt_value PASSWORD "密码（留空自动生成）" "" true; PASSWORD=${PASSWORD:-$(random_password)}; prompt_value PSK "IPsec 预共享密钥（留空自动生成）" "" true; PSK=${PSK:-$(random_password)}; fi
-valid_name "$USERNAME" || die "用户名格式无效"
+PSK=$(random_password)
 install_packages strongswan xl2tpd ppp curl
+load_bindings
 cat >/etc/ipsec.conf <<'EOF'
 config setup
   uniqueids=no
@@ -47,7 +47,9 @@ lock
 proxyarp
 connect-delay 5000
 EOF
-printf '%s l2tpd %s *\n' "$USERNAME" "$PASSWORD" >/etc/ppp/chap-secrets
+touch /etc/ppp/chap-secrets; sed -i '/ l2tpd /d' /etc/ppp/chap-secrets
+PASSWORDS=()
+for i in $(seq 1 10); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
 cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF'
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.accept_redirects=0
@@ -55,6 +57,8 @@ net.ipv4.conf.all.send_redirects=0
 EOF
 sysctl --system >/dev/null
 iface=$(ip -4 route show default | awk 'NR==1{print $5}')
-iptables -t nat -C POSTROUTING -s 10.10.10.0/24 -o "$iface" -j MASQUERADE 2>/dev/null || iptables -t nat -A POSTROUTING -s 10.10.10.0/24 -o "$iface" -j MASQUERADE
+for i in $(seq 0 9); do client_ip="10.10.10.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
 systemctl enable --now strongswan-starter xl2tpd
-echo "L2TP/IPsec: $(public_ip)  用户: $USERNAME  密码: $PASSWORD  PSK: $PSK"
+accounts=/root/linux-network-toolkit/l2tp.txt; write_accounts_header "$accounts" L2TP
+for i in $(seq 0 9); do printf '%s user%s %s PSK=%s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "$PSK" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
+echo "10组 L2TP 账号已保存到 $accounts"
