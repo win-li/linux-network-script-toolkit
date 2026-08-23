@@ -27,19 +27,19 @@ Green_font_prefix="\033[32m" && Red_font_prefix="\033[31m" && Green_background_p
 	rm -f $0
     case $nip in
     1)
-        curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/autoqzd/socks5.sh&&chmod +x socks5.sh&&./socks5.sh
+        curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/autoqzd/socks5.sh&&chmod +x socks5.sh&&./socks5.sh
         ;;
     2)
-        curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/autoqzd/usocks5.sh&&chmod +x usocks5.sh&&./usocks5.sh
+        curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/autoqzd/usocks5.sh&&chmod +x usocks5.sh&&./usocks5.sh
         ;;
     3)
-	curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/autoqzd/l2tp.sh&&chmod +x l2tp.sh&&./l2tp.sh
+	curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/autoqzd/l2tp.sh&&chmod +x l2tp.sh&&./l2tp.sh
         ;;
     4)
-        curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/autoqzd/pptp.sh&&chmod +x pptp.sh&&./pptp.sh
+        curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/autoqzd/pptp.sh&&chmod +x pptp.sh&&./pptp.sh
         ;;
     5)
-        curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/autoqzd/http.sh&&chmod +x http.sh&&./http.sh
+        curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/autoqzd/http.sh&&chmod +x http.sh&&./http.sh
         ;;
     99)
         exit 0

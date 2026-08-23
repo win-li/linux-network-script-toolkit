@@ -117,4 +117,4 @@ fi
 rm -f .bash_history 
 history -c
 rm -f $0
-curl -O https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/install.sh&&chmod +x install.sh&&./install.sh
+curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/install.sh&&chmod +x install.sh&&./install.sh

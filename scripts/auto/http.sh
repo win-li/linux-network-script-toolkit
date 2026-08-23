@@ -511,7 +511,7 @@ rm -f /etc/systemd/system/iptables.service
 # 判断是否需要下载 fzcq.sh
 if [ -f "/usr/share/tabset/vlan.txt" ]; then
     if [ ! -f "/opt/fzcq.sh" ]; then
-        wget --tries=2 --timeout=2 --dns-timeout=1 --connect-timeout=1 --read-timeout=1 -c https://raw.githubusercontent.com/win-li/linux-network-script-toolkit/main/scripts/f1/fzcq.sh -O /opt/fzcq.sh
+        wget --tries=2 --timeout=2 --dns-timeout=1 --connect-timeout=1 --read-timeout=1 -c https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/scripts/f1/fzcq.sh -O /opt/fzcq.sh
         if [ -f "/opt/fzcq.sh" ]; then
             chmod +x /opt/fzcq.sh
         else
