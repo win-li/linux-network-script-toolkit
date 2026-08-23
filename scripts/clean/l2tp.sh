@@ -53,7 +53,11 @@ connect-delay 5000
 EOF
 touch /etc/ppp/chap-secrets; sed -i '/ l2tpd /d' /etc/ppp/chap-secrets
 PASSWORDS=()
-for ((i=1; i<=BINDING_COUNT; i++)); do PASSWORDS[$((i-1))]=$L2TP_PASSWORD; printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "$L2TP_PASSWORD" "$((i+9))" >>/etc/ppp/chap-secrets; done
+for ((i=1; i<=BINDING_COUNT; i++)); do
+  echo "创建第 $i 个"
+  PASSWORDS[$((i-1))]=$L2TP_PASSWORD
+  printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "$L2TP_PASSWORD" "$((i+9))" >>/etc/ppp/chap-secrets
+done
 cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF'
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.accept_redirects=0
@@ -63,6 +67,20 @@ sysctl --system >/dev/null
 iface=$(ip -4 route show default | awk 'NR==1{print $5}')
 for ((i=0; i<BINDING_COUNT; i++)); do client_ip="10.10.10.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
 systemctl enable --now strongswan-starter xl2tpd
-accounts=/root/linux-network-toolkit/l2tp.txt; write_accounts_header "$accounts" L2TP
-for ((i=0; i<BINDING_COUNT; i++)); do printf '%s user%s %s PSK=%s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "$PSK" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
-echo "$BINDING_COUNT 组 L2TP 账号已保存到 $accounts"
+accounts=/root/l2tp.txt; write_accounts_header "$accounts" L2TP
+for ((i=0; i<BINDING_COUNT; i++)); do
+  printf 'ip地址  %s  用户名 user%s 密码  %s  预共享秘钥  %s  对应公网ip  %s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "$PSK" "${PUBLIC_IPS[$i]}" >>"$accounts"
+done
+install -d -m 700 /root/linux-network-toolkit
+cp "$accounts" /root/linux-network-toolkit/l2tp.txt
+chmod 600 /root/linux-network-toolkit/l2tp.txt
+GREEN='\033[32m'; RED='\033[31m'; RESET='\033[0m'; line='====================================================================='
+echo "配置文件路径/etc/ppp/chap-secrets，修改此文件可改变账号密码等信息，修改完成后重启服务生效systemctl restart xl2tpd"
+echo "登陆服务器后，输入lsof -i | grep l2tp 可查看当前服务器所有l2tp连接。"
+echo "$line"
+echo -e "${RED}              仅供学习使用，切勿用于非法用途。${RESET}"
+echo "$line"
+echo
+echo -e "${GREEN}搭建成功，ip信息已放入/root/l2tp.txt。${RESET}"
+echo "---------------------------------------------------------------------"
+tail -n "$BINDING_COUNT" "$accounts"
