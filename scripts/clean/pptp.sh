@@ -25,11 +25,11 @@ lock
 nobsdcomp
 EOF
 touch /etc/ppp/chap-secrets; sed -i '/ pptpd /d' /etc/ppp/chap-secrets; PASSWORDS=()
-for i in $(seq 1 10); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s pptpd %s 10.20.20.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
+for ((i=1; i<=BINDING_COUNT; i++)); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s pptpd %s 10.20.20.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
 echo net.ipv4.ip_forward=1 >/etc/sysctl.d/99-localfoundry-pptp.conf; sysctl --system >/dev/null
 iface=$(ip -4 route show default | awk 'NR==1{print $5}')
-for i in $(seq 0 9); do client_ip="10.20.20.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
+for ((i=0; i<BINDING_COUNT; i++)); do client_ip="10.20.20.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
 systemctl enable --now pptpd
 accounts=/root/linux-network-toolkit/pptp.txt; write_accounts_header "$accounts" PPTP
-for i in $(seq 0 9); do printf '%s user%s %s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
-echo "10组 PPTP 账号已保存到 $accounts（PPTP 加密较弱，仅用于兼容旧设备）"
+for ((i=0; i<BINDING_COUNT; i++)); do printf '%s user%s %s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
+echo "$BINDING_COUNT 组 PPTP 账号已保存到 $accounts（PPTP 加密较弱，仅用于兼容旧设备）"

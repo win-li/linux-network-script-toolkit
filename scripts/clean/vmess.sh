@@ -9,15 +9,15 @@ bash /tmp/xray-install.sh install; rm -f /tmp/xray-install.sh
 UUIDS=(); install -d -m 755 /usr/local/etc/xray
 {
   echo '{"log":{"loglevel":"warning"},"inbounds":['
-  for i in $(seq 0 9); do uuid=$(xray uuid); UUIDS[$i]=$uuid; ((i>0)) && echo ','; printf '{"tag":"in%s","listen":"%s","port":%s,"protocol":"vmess","settings":{"clients":[{"id":"%s","alterId":0}]},"streamSettings":{"network":"tcp"}}' "$i" "${LOCAL_IPS[$i]}" "$PORT" "$uuid"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do uuid=$(xray uuid); UUIDS[$i]=$uuid; ((i>0)) && echo ','; printf '{"tag":"in%s","listen":"%s","port":%s,"protocol":"vmess","settings":{"clients":[{"id":"%s","alterId":0}]},"streamSettings":{"network":"tcp"}}' "$i" "${LOCAL_IPS[$i]}" "$PORT" "$uuid"; done
   echo '],"outbounds":['
-  for i in $(seq 0 9); do ((i>0)) && echo ','; printf '{"tag":"out%s","protocol":"freedom","sendThrough":"%s"}' "$i" "${LOCAL_IPS[$i]}"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do ((i>0)) && echo ','; printf '{"tag":"out%s","protocol":"freedom","sendThrough":"%s"}' "$i" "${LOCAL_IPS[$i]}"; done
   echo '],"routing":{"rules":['
-  for i in $(seq 0 9); do ((i>0)) && echo ','; printf '{"type":"field","inboundTag":["in%s"],"outboundTag":"out%s"}' "$i" "$i"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do ((i>0)) && echo ','; printf '{"type":"field","inboundTag":["in%s"],"outboundTag":"out%s"}' "$i" "$i"; done
   echo ']}}'
 } >/usr/local/etc/xray/config.json
 xray run -test -config /usr/local/etc/xray/config.json
 systemctl enable --now xray; systemctl restart xray; open_tcp_port "$PORT"
 accounts=/root/linux-network-toolkit/vmess.txt; write_accounts_header "$accounts" VMESS
-for i in $(seq 0 9); do printf '%s/%s/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "${UUIDS[$i]}" | tee -a "$accounts"; done
-echo "10组 VMess 配置已保存到 $accounts"
+for ((i=0; i<BINDING_COUNT; i++)); do printf '%s/%s/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "${UUIDS[$i]}" | tee -a "$accounts"; done
+echo "$BINDING_COUNT 组 VMess 配置已保存到 $accounts"

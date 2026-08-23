@@ -49,7 +49,7 @@ connect-delay 5000
 EOF
 touch /etc/ppp/chap-secrets; sed -i '/ l2tpd /d' /etc/ppp/chap-secrets
 PASSWORDS=()
-for i in $(seq 1 10); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
+for ((i=1; i<=BINDING_COUNT; i++)); do PASSWORDS[$((i-1))]=$(random_password); printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "${PASSWORDS[$((i-1))]}" "$((i+9))" >>/etc/ppp/chap-secrets; done
 cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF'
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.accept_redirects=0
@@ -57,8 +57,8 @@ net.ipv4.conf.all.send_redirects=0
 EOF
 sysctl --system >/dev/null
 iface=$(ip -4 route show default | awk 'NR==1{print $5}')
-for i in $(seq 0 9); do client_ip="10.10.10.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
+for ((i=0; i<BINDING_COUNT; i++)); do client_ip="10.10.10.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
 systemctl enable --now strongswan-starter xl2tpd
 accounts=/root/linux-network-toolkit/l2tp.txt; write_accounts_header "$accounts" L2TP
-for i in $(seq 0 9); do printf '%s user%s %s PSK=%s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "$PSK" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
-echo "10组 L2TP 账号已保存到 $accounts"
+for ((i=0; i<BINDING_COUNT; i++)); do printf '%s user%s %s PSK=%s exit=%s\n' "${PUBLIC_IPS[$i]}" "$((i+1))" "${PASSWORDS[$i]}" "$PSK" "${PUBLIC_IPS[$i]}" | tee -a "$accounts"; done
+echo "$BINDING_COUNT 组 L2TP 账号已保存到 $accounts"

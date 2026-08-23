@@ -18,18 +18,30 @@ public_ip(){ curl -4fsS --connect-timeout 5 https://api.ipify.org 2>/dev/null ||
 load_bindings() {
   local iface=${1:-$(ip -4 route show default | awk 'NR==1{print $5}')}
   [[ -n $iface ]] || die "找不到默认网卡"
-  mapfile -t LOCAL_IPS < <(ip -4 -o addr show dev "$iface" scope global | awk '{sub(/\/.*/,"",$4); print $4}' | awk '!seen[$0]++' | head -n 10)
-  ((${#LOCAL_IPS[@]} == 10)) || die "需要10个已绑定到 $iface 的 IPv4 地址，当前仅发现 ${#LOCAL_IPS[@]} 个。请先用菜单8/9配置，并确认云平台路由。"
-  PUBLIC_IPS=()
-  local local_ip detected
-  for local_ip in "${LOCAL_IPS[@]}"; do
+  local -a candidates=()
+  mapfile -t candidates < <(ip -4 -o addr show dev "$iface" scope global | awk '{sub(/\/.*/,"",$4); print $4}' | awk '!seen[$0]++')
+  ((${#candidates[@]} > 0)) || die "网卡 $iface 没有可用的 IPv4 地址"
+  LOCAL_IPS=(); PUBLIC_IPS=()
+  local local_ip detected known
+  for local_ip in "${candidates[@]}"; do
     detected=$(curl -4fsS --interface "$local_ip" --connect-timeout 6 https://api.ipify.org 2>/dev/null || true)
-    [[ $detected =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || die "地址 $local_ip 无法验证公网出口"
+    if [[ ! $detected =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+      echo "跳过：$local_ip 无法验证公网出口" >&2
+      continue
+    fi
+    known=0
+    for public_ip in "${PUBLIC_IPS[@]:-}"; do [[ $public_ip == "$detected" ]] && known=1; done
+    if ((known)); then
+      echo "跳过：$local_ip 与已有地址共用公网出口 $detected" >&2
+      continue
+    fi
+    LOCAL_IPS+=("$local_ip")
     PUBLIC_IPS+=("$detected")
+    ((${#PUBLIC_IPS[@]} == 10)) && break
   done
-  local unique
-  unique=$(printf '%s\n' "${PUBLIC_IPS[@]}" | sort -u | wc -l | tr -d ' ')
-  ((unique == 10)) || die "10个本地地址没有映射成10个不同公网出口（仅检测到 $unique 个）"
+  BINDING_COUNT=${#PUBLIC_IPS[@]}
+  ((BINDING_COUNT > 0)) || die "没有检测到可用的公网出口"
+  echo "检测到 $BINDING_COUNT 个独立公网出口，将配置 $BINDING_COUNT 组服务（最多10组）。"
 }
 
 write_accounts_header() {

@@ -8,7 +8,7 @@ valid_port "$PORT" || die "端口无效"
 install_packages dante-server curl; load_bindings
 install -d -m 700 /etc/linux-network-toolkit/danted
 PASSWORDS=()
-for i in $(seq 1 10); do
+for ((i=1; i<=BINDING_COUNT; i++)); do
   user="proxy$i"; pass=$(random_password); PASSWORDS[$((i-1))]=$pass
   id "$user" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$user"
   echo "$user:$pass" | chpasswd
@@ -36,8 +36,8 @@ Restart=on-failure
 WantedBy=multi-user.target
 EOF
 systemctl disable --now danted 2>/dev/null || true; systemctl daemon-reload
-for i in $(seq 1 10); do systemctl enable --now "danted-multi@$i"; done
+for ((i=1; i<=BINDING_COUNT; i++)); do systemctl enable --now "danted-multi@$i"; done
 open_tcp_port "$PORT"
 accounts=/root/linux-network-toolkit/socks5.txt; write_accounts_header "$accounts" SOCKS5
-for i in $(seq 0 9); do printf '%s/%s/proxy%s/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "$((i+1))" "${PASSWORDS[$i]}" | tee -a "$accounts"; done
-echo "10组 Socks5 账号已保存到 $accounts"
+for ((i=0; i<BINDING_COUNT; i++)); do printf '%s/%s/proxy%s/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "$((i+1))" "${PASSWORDS[$i]}" | tee -a "$accounts"; done
+echo "$BINDING_COUNT 组 Socks5 账号已保存到 $accounts"

@@ -9,15 +9,15 @@ bash /tmp/xray-install.sh install; rm -f /tmp/xray-install.sh
 PASSWORDS=(); install -d -m 755 /usr/local/etc/xray
 {
   echo '{"log":{"loglevel":"warning"},"inbounds":['
-  for i in $(seq 0 9); do pass=$(random_password); PASSWORDS[$i]=$pass; ((i>0)) && echo ','; printf '{"tag":"in%s","listen":"%s","port":%s,"protocol":"shadowsocks","settings":{"method":"aes-256-gcm","password":"%s","network":"tcp,udp"}}' "$i" "${LOCAL_IPS[$i]}" "$PORT" "$pass"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do pass=$(random_password); PASSWORDS[$i]=$pass; ((i>0)) && echo ','; printf '{"tag":"in%s","listen":"%s","port":%s,"protocol":"shadowsocks","settings":{"method":"aes-256-gcm","password":"%s","network":"tcp,udp"}}' "$i" "${LOCAL_IPS[$i]}" "$PORT" "$pass"; done
   echo '],"outbounds":['
-  for i in $(seq 0 9); do ((i>0)) && echo ','; printf '{"tag":"out%s","protocol":"freedom","sendThrough":"%s"}' "$i" "${LOCAL_IPS[$i]}"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do ((i>0)) && echo ','; printf '{"tag":"out%s","protocol":"freedom","sendThrough":"%s"}' "$i" "${LOCAL_IPS[$i]}"; done
   echo '],"routing":{"rules":['
-  for i in $(seq 0 9); do ((i>0)) && echo ','; printf '{"type":"field","inboundTag":["in%s"],"outboundTag":"out%s"}' "$i" "$i"; done
+  for ((i=0; i<BINDING_COUNT; i++)); do ((i>0)) && echo ','; printf '{"type":"field","inboundTag":["in%s"],"outboundTag":"out%s"}' "$i" "$i"; done
   echo ']}}'
 } >/usr/local/etc/xray/config.json
 xray run -test -config /usr/local/etc/xray/config.json
 systemctl enable --now xray; systemctl restart xray; open_tcp_port "$PORT"
 accounts=/root/linux-network-toolkit/shadowsocks.txt; write_accounts_header "$accounts" SHADOWSOCKS
-for i in $(seq 0 9); do printf '%s/%s/aes-256-gcm/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "${PASSWORDS[$i]}" | tee -a "$accounts"; done
-echo "10组 Shadowsocks 配置已保存到 $accounts"
+for ((i=0; i<BINDING_COUNT; i++)); do printf '%s/%s/aes-256-gcm/%s\n' "${PUBLIC_IPS[$i]}" "$PORT" "${PASSWORDS[$i]}" | tee -a "$accounts"; done
+echo "$BINDING_COUNT 组 Shadowsocks 配置已保存到 $accounts"
