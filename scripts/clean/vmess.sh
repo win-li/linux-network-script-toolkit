@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com"
+BASE_URL="https://win-li-linux-network-scripts-hk-20261211.oss-cn-hongkong.aliyuncs.com"
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os; install_packages curl unzip; load_bindings
 if [[ ${AUTO_MODE:-0} == 1 ]]; then PORT=10086; else prompt_value PORT "统一端口" 10086; fi; valid_port "$PORT" || die "端口无效"
