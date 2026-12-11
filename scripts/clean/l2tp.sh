@@ -5,8 +5,9 @@ source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "L2TP 当前仅支持 Debian/Ubuntu"
 PSK='win_vip_net'
-install_packages strongswan xl2tpd ppp curl
+# Resolve the public IPv4 before installing packages to avoid partial installs.
 load_bindings
+install_packages strongswan xl2tpd ppp curl
 echo "安装完成"
 read -r -p "请输入您需要自定义设置的l2tp密码(默认:12139):" L2TP_PASSWORD
 L2TP_PASSWORD=${L2TP_PASSWORD:-12139}
