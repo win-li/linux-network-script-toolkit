@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-BASE_URL="https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com"
+BASE_URL="https://win-li-linux-network-scripts-hk-20261211.oss-cn-hongkong.aliyuncs.com"
 source /dev/stdin <<<"$(curl -fLsS "$BASE_URL/scripts/clean/common.sh")"
 require_root; detect_os
 [[ $PKG_FAMILY == deb ]] || die "L2TP 当前仅支持 Debian/Ubuntu"
 PSK='win_vip_net'
-# Resolve the public IPv4 before installing packages to avoid partial installs.
+# Validate a usable public IPv4 before installing packages to avoid partial installs.
 load_bindings
 install_packages strongswan xl2tpd ppp curl
 echo "安装完成"
 read -r -p "请输入您需要自定义设置的l2tp密码(默认:12139):" L2TP_PASSWORD
 L2TP_PASSWORD=${L2TP_PASSWORD:-12139}
 valid_name "$L2TP_PASSWORD" || die "L2TP密码只能包含字母、数字、点、下划线或短横线，长度1-64位"
-cat >/etc/ipsec.conf <<'EOF'
+cat >/etc/ipsec.conf <<'EOF_IPSEC'
 config setup
   uniqueids=no
 conn l2tp-psk
@@ -29,9 +29,9 @@ conn l2tp-psk
   leftprotoport=17/1701
   right=%any
   rightprotoport=17/%any
-EOF
+EOF_IPSEC
 printf '%%any %%any : PSK "%s"\n' "$PSK" >/etc/ipsec.secrets
-cat >/etc/xl2tpd/xl2tpd.conf <<'EOF'
+cat >/etc/xl2tpd/xl2tpd.conf <<'EOF_XL2TP'
 [global]
 port = 1701
 [lns default]
@@ -40,8 +40,8 @@ local ip = 10.10.10.1
 require authentication = yes
 pppoptfile = /etc/ppp/options.xl2tpd
 length bit = yes
-EOF
-cat >/etc/ppp/options.xl2tpd <<'EOF'
+EOF_XL2TP
+cat >/etc/ppp/options.xl2tpd <<'EOF_PPP'
 require-mschap-v2
 ms-dns 1.1.1.1
 ms-dns 8.8.8.8
@@ -51,7 +51,7 @@ mru 1400
 lock
 proxyarp
 connect-delay 5000
-EOF
+EOF_PPP
 touch /etc/ppp/chap-secrets; sed -i '/ l2tpd /d' /etc/ppp/chap-secrets
 PASSWORDS=()
 for ((i=1; i<=BINDING_COUNT; i++)); do
@@ -59,11 +59,11 @@ for ((i=1; i<=BINDING_COUNT; i++)); do
   PASSWORDS[$((i-1))]=$L2TP_PASSWORD
   printf 'user%s l2tpd %s 10.10.10.%s\n' "$i" "$L2TP_PASSWORD" "$((i+9))" >>/etc/ppp/chap-secrets
 done
-cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF'
+cat >/etc/sysctl.d/99-localfoundry-vpn.conf <<'EOF_SYSCTL'
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.accept_redirects=0
 net.ipv4.conf.all.send_redirects=0
-EOF
+EOF_SYSCTL
 sysctl --system >/dev/null
 iface=$(ip -4 route show default | awk 'NR==1{print $5}')
 for ((i=0; i<BINDING_COUNT; i++)); do client_ip="10.10.10.$((i+10))"; iptables -t nat -C POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}" 2>/dev/null || iptables -t nat -A POSTROUTING -s "$client_ip/32" -o "$iface" -j SNAT --to-source "${LOCAL_IPS[$i]}"; done
