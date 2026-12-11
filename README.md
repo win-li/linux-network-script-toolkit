@@ -18,7 +18,7 @@
 ## 使用
 
 ```bash
-curl -O https://win-li-linux-network-scripts-hk-20260823.oss-cn-hongkong.aliyuncs.com/install.sh
+curl -O https://win-li-linux-network-scripts-hk-20261211.oss-cn-hongkong.aliyuncs.com/install.sh
 chmod +x install.sh
 ./install.sh
 ```
